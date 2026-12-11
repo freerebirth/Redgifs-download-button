@@ -20,21 +20,16 @@ const downloadHistory = new Set();
 // Tracks in-flight downloads by videoId — prevents duplicate downloads when
 // React remounts the player element and re-injects multiple button instances.
 const activeDownloads = new Set();
-let adSkipperEnabled = false;
-const AD_MODULE_TYPES = ['live-cam', 'trending-creators', 'only-fans', 'trending-niches', 'niche-explorer', 'boost'];
 
 // ============================================
 // Download History & Settings
 // ============================================
 function loadSettings() {
-    chrome.storage.local.get(['downloadHistory', 'autoSkipAds'], (result) => {
+    chrome.storage.local.get(['downloadHistory'], (result) => {
         if (result.downloadHistory) {
             result.downloadHistory.forEach(id => downloadHistory.add(id));
         }
         
-        adSkipperEnabled = result.autoSkipAds || false;
-        applyAdBlocker(adSkipperEnabled);
-
         // Mark any already-injected buttons
         document.querySelectorAll('.redgifs-download-btn-wrapper').forEach(wrapper => {
             const containerId = wrapper.dataset.containerId;
@@ -93,43 +88,6 @@ class RetryManager {
 }
 
 const retryManager = new RetryManager();
-
-// ============================================
-// Ad Blocker
-// ============================================
-chrome.storage.onChanged.addListener((changes, namespace) => {
-    if (namespace === 'local' && changes.autoSkipAds !== undefined) {
-        adSkipperEnabled = changes.autoSkipAds.newValue;
-        applyAdBlocker(adSkipperEnabled);
-    }
-});
-
-function applyAdBlocker(enabled) {
-    const STYLE_ID = 'rgdl-adblocker-style';
-    const existing = document.getElementById(STYLE_ID);
-    if (existing) existing.remove();
-    if (!enabled) return;
-
-    // Layer 1: Known feed module panels (data-feed-module-type attribute)
-    const moduleSelectors = AD_MODULE_TYPES.map(t => `[data-feed-module-type="${t}"]`);
-
-    // Layer 2: Streamate live-cam video cards disguised as regular feed videos
-    // Selectors confirmed via live DOM inspection of redgifs.com
-    const liveCamSelectors = [
-        '[data-videoads="adsVideo"]',          // Streamate ad video container
-        '[class*="_StreamateCamera_"]',         // Streamate React component
-        '[class*="_ctaBubble_"]',               // "Join LIVE" overlay bubble
-        '[class*="_joinBtn_"]',                 // "Join LIVE" button
-        '[aria-label^="Join "][aria-label$=" live"]', // Accessibility label
-    ];
-
-    const css = [...moduleSelectors, ...liveCamSelectors].join(', ');
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    // Use visibility+max-height instead of display:none to avoid breaking the React virtual scroller
-    style.textContent = `${css} { visibility: hidden !important; max-height: 0px !important; overflow: hidden !important; pointer-events: none !important; }`;
-    document.head.appendChild(style);
-}
 
 // ============================================
 // Button State Management

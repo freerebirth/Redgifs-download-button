@@ -1,15 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // ── Ad-skip toggle ──────────────────────────────────────────────
-    const skipToggle = document.getElementById('auto-skip-toggle');
-
-    browser.storage.local.get('autoSkipAds').then((result) => {
-        skipToggle.checked = result.autoSkipAds || false;
-    });
-
-    skipToggle.addEventListener('change', (e) => {
-        browser.storage.local.set({ autoSkipAds: e.target.checked });
-    });
-
     // ── Download Location ───────────────────────────────────────────
     const radioNone    = document.getElementById('folder-mode-none');
     const radioSub     = document.getElementById('folder-mode-sub');

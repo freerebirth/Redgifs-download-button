@@ -78,4 +78,4 @@ To maintain a healthy commit history, all contributions must follow the reposito
 * **Branch formatting**: Always use the prefixes: `feat/*`, `fix/*`, `refactor/*`, `chore/*`, `docs/*`.
 * **Stage atomic commits**: Only stage files related to the specific feature or fix. Do not stage unrelated modified files.
 * **Conventional Commits**: Commit messages must follow the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) specification.
-  * Examples: `feat: add auto-skip feed ads toggle`, `fix: use current URL to resolve video ID on /watch/ pages`
+  * Examples: `feat: add split Download as button`, `fix: use current URL to resolve video ID on /watch/ pages`
