@@ -12,6 +12,52 @@ const DEFAULT_DOWNLOAD_FOLDER = "Redgifs/";
 const pendingSegments = new Map();
 
 // ============================================
+// Media URL validation
+// ============================================
+function isVideoContentType(contentType) {
+    if (!contentType) return false;
+    const type = contentType.split(';')[0].trim().toLowerCase();
+    return type.startsWith('video/') || type === 'application/octet-stream';
+}
+
+// Probe media URLs before handing them to downloads.download: broken HLS
+// endpoints answer 403 with an XML body, images answer image/*, and both used
+// to be saved as redgifs_<id>.mp4.
+async function checkMediaUrl(url) {
+    let lastError = 'Media check failed';
+    let sawResponse = false;
+
+    const attempts = [
+        { method: 'HEAD' },
+        { method: 'GET', headers: { 'Range': 'bytes=0-0' } }
+    ];
+
+    for (const options of attempts) {
+        try {
+            const response = await fetch(url, {
+                ...options,
+                credentials: 'include',
+                mode: 'cors'
+            });
+            sawResponse = true;
+
+            const contentType = response.headers.get('content-type') || '';
+            if (response.ok && isVideoContentType(contentType)) {
+                return { ok: true };
+            }
+
+            lastError = response.ok
+                ? `Unexpected Content-Type: ${contentType || 'unknown'}`
+                : `HTTP ${response.status}`;
+        } catch (error) {
+            lastError = error.message;
+        }
+    }
+
+    return { ok: false, invalidMedia: sawResponse, error: lastError };
+}
+
+// ============================================
 // Message Router
 // ============================================
 browser.runtime.onMessage.addListener((message, sender) => {
@@ -37,6 +83,16 @@ browser.runtime.onMessage.addListener((message, sender) => {
 // Direct Download (primary method)
 // ============================================
 async function handleDirectDownload(url, filename, saveAs = false) {
+    const check = await checkMediaUrl(url);
+    if (!check.ok) {
+        const response = { success: false, error: check.error };
+        if (check.invalidMedia) {
+            response.invalidMedia = true;
+            response.retryable = false;
+        }
+        return response;
+    }
+
     const result = await browser.storage.local.get('downloadFolder');
     const folder = result.downloadFolder ?? DEFAULT_DOWNLOAD_FOLDER;
     const finalFilename = folder ? folder + filename : filename;

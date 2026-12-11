@@ -40,7 +40,7 @@ No weird websites. No sketchy extensions. Just a **clean, fast, and easy** way t
 | 🪶 **Lightweight** | Runs seamlessly without slowing down your browser. |
 | 🔄 **Auto-update notifications** | Get notified when a new version is available. |
 | 📱 **Android support** | Works on Kiwi, Lemur, and other Chromium Android browsers. |
-| 🛡️ **Smart download** | 3-tier fallback system ensures downloads work on any browser. |
+| 🛡️ **Validated downloads** | Only complete MP4 videos are saved — images and XML error pages are rejected. |
 | 🔁 **Auto-retry** | Failed downloads automatically retry with exponential backoff. |
 | 📂 **Organized downloads** | All videos saved to a `Redgifs/` subfolder in Downloads. |
 | ⬇️ **Save as** | Click the smaller as button to choose the filename and save location. |
@@ -54,6 +54,13 @@ No weird websites. No sketchy extensions. Just a **clean, fast, and easy** way t
 <summary>✨ <b>New Features</b></summary>
 
 - ⬇️ **Save as** — Each video has a split **Download as** button. Click **Download** to save directly to your configured download folder, or **as** to choose the filename and location. Configure the default download folder in the extension popup.
+
+</details>
+
+<details open>
+<summary>🐛 <b>Bug Fixes</b></summary>
+
+- 🛡️ **Validated media** — images and XML error pages are no longer saved as `.mp4`. The broken HLS/`.m4s` fallbacks were removed and downloads are checked for a video Content-Type.
 
 </details>
 

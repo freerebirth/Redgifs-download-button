@@ -262,6 +262,31 @@ function getVideoIdFromContainer(container) {
 }
 
 // ============================================
+// Media validation
+// ============================================
+class NotAVideoError extends Error {
+    constructor(message = 'Not a video') {
+        super(message);
+        this.name = 'NotAVideoError';
+    }
+}
+
+function isMp4Url(url) {
+    if (!url) return false;
+    try {
+        return new URL(url).pathname.toLowerCase().endsWith('.mp4');
+    } catch {
+        return false;
+    }
+}
+
+function isVideoContentType(contentType) {
+    if (!contentType) return false;
+    const type = contentType.split(';')[0].trim().toLowerCase();
+    return type.startsWith('video/') || type === 'application/octet-stream';
+}
+
+// ============================================
 // Download Logic
 // ============================================
 async function handleDownload(event) {
@@ -313,49 +338,25 @@ async function handleDownload(event) {
     btn.style.pointerEvents = 'none';
 
     try {
-        // Strategy 1: Redgifs API v2 — get direct MP4 URL (works for all videos)
-        try {
-            const directUrl = await getDirectVideoUrl(videoId);
-            if (directUrl) {
-                if (await downloadViaBackground(directUrl, videoId, btn, saveAs)) {
-                    recordDownload(videoId);
-                }
-                return;
-            }
-        } catch {
-            // API failed, try next strategy
-        }
-
-        // Strategy 2: HLS/m3u8 manifest (newer videos)
-        try {
-            const apiUrl = `https://api.redgifs.com/v2/gifs/${videoId}/hd.m3u8`;
-            const manifest = await fetchM3u8(apiUrl);
-
-            // Verify it's actually a manifest, not an XML error
-            if (manifest && manifest.includes('#EXTM3U')) {
-                const m4sUrl = extractM4sUrl(manifest, videoId);
-                if (m4sUrl) {
-                    if (await downloadViaBackground(m4sUrl, videoId, btn, saveAs)) {
-                        recordDownload(videoId);
-                    }
-                    return;
-                }
-            }
-        } catch {
-            // m3u8 failed, try next strategy
-        }
-
-        // Strategy 3: Direct m4s URL (last resort)
-        try {
-            const capitalizedId = videoId.charAt(0).toUpperCase() + videoId.slice(1);
-            const directUrl = `https://media.redgifs.com/${capitalizedId}.m4s`;
-            if (await downloadViaBackground(directUrl, videoId, btn, saveAs)) {
-                recordDownload(videoId);
-            }
-        } catch {
-            setButtonState(btn, 'error', '❌ Failed');
+        // Redgifs API v2 — direct MP4 URL. Images and broken media endpoints are
+        // rejected instead of being saved as .mp4 or XML.
+        const directUrl = await getDirectVideoUrl(videoId);
+        if (!directUrl) {
+            setButtonState(btn, 'error', '❌ No MP4 URL');
             resetButton(btn);
+            return;
         }
+
+        if (await downloadViaBackground(directUrl, videoId, btn, saveAs)) {
+            recordDownload(videoId);
+        }
+    } catch (error) {
+        if (error instanceof NotAVideoError) {
+            setButtonState(btn, 'error', '❌ Not a video');
+        } else {
+            setButtonState(btn, 'error', '❌ Failed');
+        }
+        resetButton(btn);
     } finally {
         // Always release the lock so a future click on another gif works
         activeDownloads.delete(videoId);
@@ -396,12 +397,16 @@ async function getDirectVideoUrl(videoId) {
     if (!response.ok) throw new Error(`API failed: ${response.status}`);
 
     const data = await response.json();
-    const urls = data?.gif?.urls;
+    const gif = data?.gif;
 
-    if (!urls) throw new Error('No URLs in response');
+    if (!gif?.urls) throw new Error('No URLs in response');
 
-    // Prefer HD, fall back to SD
-    return urls.hd || urls.sd || null;
+    // Redgifs type 1 = video, type 2 = image. Never download an image as .mp4.
+    if (gif.type !== 1) throw new NotAVideoError();
+
+    // Only accept complete MP4 files (query strings are allowed).
+    const candidates = [gif.urls.hd, gif.urls.sd];
+    return candidates.find(url => isMp4Url(url)) || null;
 }
 
 function downloadViaBackground(url, videoId, btn, saveAs = false) {
@@ -438,6 +443,14 @@ function downloadViaBackground(url, videoId, btn, saveAs = false) {
                 responded = true;
                 if (timeout) clearTimeout(timeout);
 
+                // Invalid media (image/XML/error page) — do not retry other
+                // transports, they would save the same wrong content.
+                if (response?.invalidMedia) {
+                    setButtonState(btn, 'error', '❌ Not a video');
+                    resetButton(btn);
+                    resolve(false);
+                    return;
+                }
                 // Download API failures can include Cancel in the Save As dialog.
                 // Do not retry them or depend on browser-specific error text.
                 if (response?.retryable === false) {
@@ -486,6 +499,11 @@ async function downloadViaBlobFallback(url, filename, btn, saveAs = false) {
             }
         });
 
+        if (response?.invalidMedia) {
+            setButtonState(btn, 'error', '❌ Not a video');
+            resetButton(btn);
+            return false;
+        }
         if (response?.retryable === false) {
             setButtonState(btn, null, '⬇️ Download');
             btn.style.pointerEvents = 'auto';
@@ -523,11 +541,17 @@ async function downloadViaXHR(url, filename, btn, saveAs = false) {
             xhr.timeout = 60000;
 
             xhr.onload = () => {
-                if (xhr.status === 200 || xhr.status === 206) {
-                    resolve(xhr.response);
-                } else {
+                if (xhr.status !== 200 && xhr.status !== 206) {
                     reject(new Error(`HTTP ${xhr.status}`));
+                    return;
                 }
+                // A CDN error page can be HTML/XML with a 200 status: never
+                // turn it into a .mp4 blob.
+                if (!isVideoContentType(xhr.getResponseHeader('Content-Type'))) {
+                    reject(new Error('Not a video'));
+                    return;
+                }
+                resolve(xhr.response);
             };
             xhr.onerror = () => reject(new Error('Network error'));
             xhr.ontimeout = () => reject(new Error('Timeout'));
@@ -560,52 +584,6 @@ function triggerBlobDownload(blob, filename) {
         document.body.removeChild(a);
         URL.revokeObjectURL(blobUrl);
     }, 100);
-}
-
-// ============================================
-// M3U8 Parsing
-// ============================================
-function extractM4sUrl(manifest, videoId) {
-    const lines = manifest.split('\n');
-
-    for (const line of lines) {
-        if (line.includes('.m4s') || line.includes('.mp4')) {
-            // EXT-X-MAP directive
-            if (line.includes('EXT-X-MAP:URI=')) {
-                const uriMatch = line.match(/URI="([^"]+)"/);
-                if (uriMatch?.[1]) return uriMatch[1];
-            }
-            // Direct URL
-            if (line.startsWith('http') || line.startsWith('/')) {
-                return line.trim();
-            }
-        }
-    }
-
-    // Construct fallback URL
-    return `https://media.redgifs.com/${videoId.charAt(0).toUpperCase() + videoId.slice(1)}.m4s`;
-}
-
-async function fetchM3u8(url) {
-    return retryManager.execute(() => {
-        return new Promise((resolve, reject) => {
-            const xhr = new XMLHttpRequest();
-            xhr.open('GET', url, true);
-            xhr.withCredentials = true;
-            xhr.timeout = 10000;
-
-            xhr.onload = () => {
-                if (xhr.status === 200) {
-                    resolve(xhr.responseText);
-                } else {
-                    reject(new Error(`m3u8 fetch failed: ${xhr.status}`));
-                }
-            };
-            xhr.onerror = () => reject(new Error('Network error fetching m3u8'));
-            xhr.ontimeout = () => reject(new Error('Timeout fetching m3u8'));
-            xhr.send();
-        });
-    });
 }
 
 // ============================================

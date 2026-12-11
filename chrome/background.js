@@ -12,6 +12,52 @@ const DEFAULT_DOWNLOAD_FOLDER = "Redgifs/";
 const pendingSegments = new Map();
 
 // ============================================
+// Media URL validation
+// ============================================
+function isVideoContentType(contentType) {
+    if (!contentType) return false;
+    const type = contentType.split(';')[0].trim().toLowerCase();
+    return type.startsWith('video/') || type === 'application/octet-stream';
+}
+
+// Probe media URLs before handing them to downloads.download: broken HLS
+// endpoints answer 403 with an XML body, images answer image/*, and both used
+// to be saved as redgifs_<id>.mp4.
+async function checkMediaUrl(url) {
+    let lastError = 'Media check failed';
+    let sawResponse = false;
+
+    const attempts = [
+        { method: 'HEAD' },
+        { method: 'GET', headers: { 'Range': 'bytes=0-0' } }
+    ];
+
+    for (const options of attempts) {
+        try {
+            const response = await fetch(url, {
+                ...options,
+                credentials: 'include',
+                mode: 'cors'
+            });
+            sawResponse = true;
+
+            const contentType = response.headers.get('content-type') || '';
+            if (response.ok && isVideoContentType(contentType)) {
+                return { ok: true };
+            }
+
+            lastError = response.ok
+                ? `Unexpected Content-Type: ${contentType || 'unknown'}`
+                : `HTTP ${response.status}`;
+        } catch (error) {
+            lastError = error.message;
+        }
+    }
+
+    return { ok: false, invalidMedia: sawResponse, error: lastError };
+}
+
+// ============================================
 // Message Router
 // ============================================
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -47,7 +93,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 // ============================================
 // Direct Download (primary method)
 // ============================================
-function handleDirectDownload(url, filename, sendResponse, saveAs = false) {
+async function handleDirectDownload(url, filename, sendResponse, saveAs = false) {
+    const check = await checkMediaUrl(url);
+    if (!check.ok) {
+        const response = { success: false, error: check.error };
+        if (check.invalidMedia) {
+            response.invalidMedia = true;
+            response.retryable = false;
+        }
+        sendResponse(response);
+        return;
+    }
+
     chrome.storage.local.get(['downloadFolder'], (result) => {
         const folder = result.downloadFolder ?? DEFAULT_DOWNLOAD_FOLDER;
         const finalFilename = folder ? folder + filename : filename;
@@ -290,6 +347,12 @@ async function fetchVideoAsBase64(url, sendResponse) {
             return;
         }
 
+        const contentType = response.headers.get('content-type') || '';
+        if (!isVideoContentType(contentType)) {
+            sendResponse({ success: false, invalidMedia: true, error: `Not a video (${contentType || 'unknown content type'})` });
+            return;
+        }
+
         const buffer = await response.arrayBuffer();
         const bytes = new Uint8Array(buffer);
         const chunks = [];
@@ -315,6 +378,12 @@ async function handleFetchAndDownload(url, filename, sendResponse, saveAs = fals
 
         if (!response.ok) {
             sendResponse({ success: false, error: `HTTP ${response.status}` });
+            return;
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+        if (!isVideoContentType(contentType)) {
+            sendResponse({ success: false, invalidMedia: true, retryable: false, error: `Not a video (${contentType || 'unknown content type'})` });
             return;
         }
 
