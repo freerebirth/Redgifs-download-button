@@ -451,9 +451,24 @@ function downloadViaBackground(url, videoId, btn, saveAs = false) {
         setButtonState(btn, 'downloading', '⏳ Saving...');
         const filename = `redgifs_${videoId}.mp4`;
 
+        let responded = false;
+        let timeout = null;
+
         try {
-            // Wait for the dialog: a timeout could start a second download
-            // while the user is still choosing where to save.
+            // Timeout: fallback for Kiwi/Android where chrome.downloads never
+            // calls back. 30s gives the MV3 service worker time to cold-start on
+            // desktop without triggering a false duplicate download.
+            // Skip it for Save As: the user can take minutes in the dialog, and
+            // a timeout would start a second download while it is still open.
+            if (!saveAs) {
+                timeout = setTimeout(() => {
+                    if (!responded) {
+                        responded = true;
+                        downloadViaBlobFallback(url, filename, btn, saveAs).then(resolve);
+                    }
+                }, 30000);
+            }
+
             chrome.runtime.sendMessage({
                 type: 'DOWNLOAD_DIRECT',
                 url,
@@ -461,6 +476,10 @@ function downloadViaBackground(url, videoId, btn, saveAs = false) {
                 saveAs
             }, (response) => {
                 const error = chrome.runtime.lastError?.message || response?.error;
+                if (responded) return;
+                responded = true;
+                if (timeout) clearTimeout(timeout);
+
                 // Download API failures can include Cancel in the Save As dialog.
                 // Do not retry them or depend on browser-specific error text.
                 if (response?.retryable === false) {
@@ -479,6 +498,7 @@ function downloadViaBackground(url, videoId, btn, saveAs = false) {
                 resolve(true);
             });
         } catch {
+            if (timeout) clearTimeout(timeout);
             // sendMessage itself threw (Lemur/Android — "No matching signature")
             downloadViaXHR(url, filename, btn, saveAs).then(resolve);
         }
