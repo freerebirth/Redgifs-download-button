@@ -8,6 +8,10 @@
 // Default download subfolder inside Downloads
 const DEFAULT_DOWNLOAD_FOLDER = "Redgifs/";
 
+// Base64 fallback for Firefox Android: keep it bounded so the background
+// message does not try to serialise a huge video into memory.
+const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
+
 // Track pending segment requests
 const pendingSegments = new Map();
 
@@ -18,6 +22,23 @@ function isVideoContentType(contentType) {
     if (!contentType) return false;
     const type = contentType.split(';')[0].trim().toLowerCase();
     return type.startsWith('video/') || type === 'application/octet-stream';
+}
+
+// Only fetch media from the Redgifs CDN, and only with the filename shape the
+// content script uses. This prevents the Android fallback from becoming an
+// arbitrary URL fetcher.
+function isAllowedMediaUrl(url) {
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'https:' && parsed.hostname === 'media.redgifs.com';
+    } catch {
+        return false;
+    }
+}
+
+function isSafeMediaFilename(filename) {
+    return typeof filename === 'string' &&
+        /^redgifs_[A-Za-z0-9_-]+\.mp4$/.test(filename);
 }
 
 // Probe media URLs before handing them to downloads.download: broken HLS
@@ -65,6 +86,12 @@ browser.runtime.onMessage.addListener((message, sender) => {
         case 'DOWNLOAD_DIRECT':
             return handleDirectDownload(message.url, message.filename, message.saveAs === true);
 
+        case 'FETCH_MEDIA':
+            return handleFetchMedia(message.url, message.filename);
+
+        case 'OPEN_MEDIA_TAB':
+            return handleOpenMediaTab(message.url);
+
         case 'PROCESS_VIDEO':
             handleVideoProcessing(message.videoId, message.manifest, sender.tab.id, message.saveAs === true);
             break;
@@ -83,6 +110,12 @@ browser.runtime.onMessage.addListener((message, sender) => {
 // Direct Download (primary method)
 // ============================================
 async function handleDirectDownload(url, filename, saveAs = false) {
+    // Firefox for Android removed the downloads API in 79. Tell the content
+    // script so it can use the page-level/background fetch fallbacks.
+    if (!browser.downloads?.download) {
+        return { success: false, code: 'NO_DOWNLOADS_API' };
+    }
+
     const check = await checkMediaUrl(url);
     if (!check.ok) {
         const response = { success: false, error: check.error };
@@ -104,6 +137,121 @@ async function handleDirectDownload(url, filename, saveAs = false) {
             saveAs
         });
         return { success: true, downloadId };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+}
+
+// ============================================
+// Firefox Android fallbacks
+// ============================================
+// Read a response while enforcing a hard size cap, so a server that omits
+// Content-Length cannot make us buffer an arbitrarily large video.
+async function readResponseWithLimit(response, limit = MAX_MEDIA_BYTES) {
+    const reader = response.body?.getReader();
+    if (!reader) {
+        const buffer = await response.arrayBuffer();
+        return {
+            buffer,
+            size: buffer.byteLength,
+            tooLarge: buffer.byteLength > limit
+        };
+    }
+
+    const chunks = [];
+    let size = 0;
+
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        size += value.byteLength;
+        if (size > limit) {
+            await reader.cancel().catch(() => {});
+            return { size, tooLarge: true };
+        }
+        chunks.push(value);
+    }
+
+    const merged = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+    }
+
+    return { buffer: merged.buffer, size, tooLarge: false };
+}
+
+// Fetch the media in the background (host permissions bypass page CORS) and
+// return it as base64 so the content script can save it with an <a download>.
+async function handleFetchMedia(url, filename) {
+    if (!isAllowedMediaUrl(url) || !isSafeMediaFilename(filename)) {
+        return { success: false, error: 'Invalid media request' };
+    }
+
+    try {
+        const response = await fetch(url, {
+            credentials: 'omit',
+            mode: 'cors'
+        });
+
+        if (!response.ok) {
+            return { success: false, error: `HTTP ${response.status}` };
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+        if (!isVideoContentType(contentType)) {
+            return {
+                success: false,
+                invalidMedia: true,
+                error: `Unexpected Content-Type: ${contentType || 'unknown'}`
+            };
+        }
+
+        const declaredSize = Number(response.headers.get('content-length'));
+        if (Number.isFinite(declaredSize) && declaredSize > MAX_MEDIA_BYTES) {
+            return {
+                success: false,
+                code: 'TOO_LARGE',
+                size: declaredSize,
+                limit: MAX_MEDIA_BYTES,
+                error: 'File too large'
+            };
+        }
+
+        const body = await readResponseWithLimit(response);
+        if (body.tooLarge) {
+            return {
+                success: false,
+                code: 'TOO_LARGE',
+                size: body.size,
+                limit: MAX_MEDIA_BYTES,
+                error: 'File too large'
+            };
+        }
+
+        return {
+            success: true,
+            base64: arrayBufferToBase64(body.buffer),
+            mimeType: contentType.split(';')[0].trim(),
+            size: body.size,
+            filename
+        };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+}
+
+// Last resort: open the media URL in a tab so the user can save it manually.
+async function handleOpenMediaTab(url) {
+    if (!isAllowedMediaUrl(url)) {
+        return { success: false, error: 'Invalid media URL' };
+    }
+
+    try {
+        const tab = await browser.tabs.create({ url });
+        return { success: true, tabId: tab?.id };
     } catch (error) {
         return { success: false, error: error.message };
     }
@@ -273,6 +421,16 @@ function handleSegmentError(segmentId, error) {
 // ============================================
 // Utilities
 // ============================================
+function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const chunks = [];
+    const chunkSize = 8192;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+        chunks.push(String.fromCharCode(...bytes.subarray(i, i + chunkSize)));
+    }
+    return btoa(chunks.join(''));
+}
+
 function base64ToArrayBuffer(base64) {
     const binaryString = atob(base64);
     const bytes = new Uint8Array(binaryString.length);

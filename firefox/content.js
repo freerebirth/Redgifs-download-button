@@ -13,6 +13,7 @@ const BUTTON_RESET_DELAY = 2500;
 const OBSERVER_DEBOUNCE_MS = 150;
 const CLEANUP_INTERVAL_MS = 5000;
 const UPDATE_CHECK_DELAY_MS = 5000;
+const MEDIA_HOST = 'media.redgifs.com';
 
 // --- State ---
 const processedPlayers = new WeakSet();
@@ -185,7 +186,8 @@ function sanitizeVideoId(id) {
     if (!id) return id;
     return id
         .replace(/\.(mp4|m4s|webm|webp|jpg|jpeg|png|gif)$/i, '')
-        .replace(/-(silent|mobile|large|small|poster)$/i, '');
+        .replace(/-(silent|mobile|large|small|poster)$/i, '')
+        .replace(/[^A-Za-z0-9_-]/g, '');
 }
 
 function getVideoIdFromContainer(container) {
@@ -272,6 +274,21 @@ function isMp4Url(url) {
     } catch {
         return false;
     }
+}
+
+function isRedgifsMediaUrl(url) {
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'https:' && parsed.hostname === MEDIA_HOST;
+    } catch {
+        return false;
+    }
+}
+
+function isVideoContentType(contentType) {
+    if (!contentType) return false;
+    const type = contentType.split(';')[0].trim().toLowerCase();
+    return type.startsWith('video/') || type === 'application/octet-stream';
 }
 
 // ============================================
@@ -404,7 +421,12 @@ function downloadViaBackground(url, videoId, btn, saveAs = false) {
             url,
             filename: `redgifs_${videoId}.mp4`,
             saveAs
-        }).then((response) => {
+        }).then(async (response) => {
+            // Firefox for Android has no downloads API: try the fetch fallbacks.
+            if (response?.code === 'NO_DOWNLOADS_API') {
+                resolve(await downloadWithAndroidFallback(url, videoId, btn, saveAs));
+                return;
+            }
             // Invalid media (image/XML/error page) — never save it as .mp4.
             if (response?.invalidMedia) {
                 setButtonState(btn, 'error', '❌ Not a video');
@@ -428,6 +450,139 @@ function downloadViaBackground(url, videoId, btn, saveAs = false) {
             resolve(false);
         });
     });
+}
+
+// ============================================
+// Firefox Android fallbacks
+// ============================================
+function createMediaBlob(base64, mimeType) {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mimeType || 'video/mp4' });
+}
+
+function triggerBlobDownload(blob, filename) {
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.parentNode?.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+}
+
+// First fallback: fetch from the content script. In Firefox MV3 content
+// scripts follow the page CORS rules, which works on www.redgifs.com but can
+// fail on other subdomains or when the CDN rejects the request.
+async function downloadViaContentFetch(url, videoId, btn) {
+    if (!isRedgifsMediaUrl(url)) {
+        throw new Error('Invalid media URL');
+    }
+
+    setButtonState(btn, 'downloading', '⏳ Fetching...');
+    // The CDN returns an exact Access-Control-Allow-Origin without
+    // Access-Control-Allow-Credentials, so credentials:'include' would fail
+    // the CORS check even on www.redgifs.com. Media URLs need no cookies.
+    const response = await fetch(url, {
+        credentials: 'omit',
+        mode: 'cors'
+    });
+
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    if (!isVideoContentType(contentType)) {
+        throw new Error(`Unexpected Content-Type: ${contentType || 'unknown'}`);
+    }
+
+    const blob = await response.blob();
+    if (!blob.size) {
+        throw new Error('Empty media response');
+    }
+
+    triggerBlobDownload(blob, `redgifs_${videoId}.mp4`);
+    return true;
+}
+
+// Second fallback: the background has host permissions, so it can fetch the
+// CDN even when the page is blocked by CORS. The body comes back as base64.
+async function downloadViaBackgroundFetch(url, videoId, btn) {
+    setButtonState(btn, 'downloading', '⏳ Fetching...');
+    const response = await browser.runtime.sendMessage({
+        type: 'FETCH_MEDIA',
+        url,
+        filename: `redgifs_${videoId}.mp4`
+    });
+
+    if (!response?.success || !response.base64) {
+        const error = new Error(response?.error || 'Background fetch failed');
+        error.code = response?.code;
+        throw error;
+    }
+
+    const blob = createMediaBlob(response.base64, response.mimeType);
+    triggerBlobDownload(blob, `redgifs_${videoId}.mp4`);
+    return true;
+}
+
+// Last resort: open the media URL in a tab for a manual save.
+async function openMediaInTab(url, btn) {
+    setButtonState(btn, 'downloading', '⏳ Opening...');
+    const response = await browser.runtime.sendMessage({
+        type: 'OPEN_MEDIA_TAB',
+        url
+    });
+
+    if (!response?.success) {
+        throw new Error(response?.error || 'Could not open media tab');
+    }
+
+    setButtonState(btn, null, '↗️ Open in tab');
+    resetButton(btn);
+}
+
+async function downloadWithAndroidFallback(url, videoId, btn, saveAs) {
+    if (saveAs) {
+        // The split button needs the downloads API to show a file picker.
+        setButtonState(btn, 'error', '❌ Save as unavailable');
+        resetButton(btn);
+        return false;
+    }
+
+    try {
+        const downloaded = await downloadViaContentFetch(url, videoId, btn);
+        setButtonState(btn, 'success', '✅ Downloaded');
+        resetButton(btn);
+        return downloaded;
+    } catch (error) {
+        console.warn('[RedgifsDownloader] Content fetch fallback failed:', error.message);
+    }
+
+    try {
+        const downloaded = await downloadViaBackgroundFetch(url, videoId, btn);
+        setButtonState(btn, 'success', '✅ Downloaded');
+        resetButton(btn);
+        return downloaded;
+    } catch (error) {
+        console.warn('[RedgifsDownloader] Background fetch fallback failed:', error.message);
+    }
+
+    try {
+        await openMediaInTab(url, btn);
+    } catch (error) {
+        console.warn('[RedgifsDownloader] Could not open media tab:', error.message);
+        setButtonState(btn, 'error', '❌ Failed');
+        resetButton(btn);
+    }
+
+    return false;
 }
 
 // ============================================

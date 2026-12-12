@@ -39,7 +39,7 @@ No weird websites. No sketchy extensions. Just a **clean, fast, and easy** way t
 | 💰 **Completely free** | No hidden fees, no daily limits, no ads. |
 | 🪶 **Lightweight** | Runs seamlessly without slowing down your browser. |
 | 🔄 **Auto-update notifications** | Get notified when a new version is available. |
-| 📱 **Android support** | Works on Kiwi, Lemur, and other Chromium Android browsers. |
+| 📱 **Android support** | Works on Kiwi, Lemur, and other Chromium Android browsers, plus Firefox for Android via a fetch fallback. |
 | 🛡️ **Validated downloads** | Only complete MP4 videos are saved — images and XML error pages are rejected. |
 | 🔁 **Auto-retry** | Failed downloads automatically retry with exponential backoff. |
 | 📂 **Organized downloads** | All videos saved to a `Redgifs/` subfolder in Downloads. |
@@ -154,6 +154,16 @@ If you're using one of these versions:
 3. 🌐 Open your browser's extension page and **load the unpacked extension**  
 
 > 💡 The extension will automatically use a fallback download method optimized for Android  
+
+### 🦊 Firefox for Android
+
+Firefox for Android does not provide the `downloads` API, so the extension automatically falls back to:
+
+1. Fetching the video in the page and saving it with an `<a download>` link.
+2. If the page fetch is blocked by CORS, asking the background to fetch the video (up to 50 MB) and save it the same way.
+3. If the file is larger than that, opening the video in a new tab so you can save it manually.
+
+> ⚠️ The Android download manager may ignore the subfolder configured in the popup and save to the default Downloads location.
 
 ---
 
