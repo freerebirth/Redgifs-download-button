@@ -1,6 +1,9 @@
 # Build files
 *.zip
 *.xpi
+chrome/chrome.zip
+firefox/firefox.zip
+dist/
 
 # OS files
 .DS_Store
