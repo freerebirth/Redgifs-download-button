@@ -6,7 +6,7 @@
 'use strict';
 
 // --- Constants ---
-const CURRENT_VERSION = '1.5';
+const CURRENT_VERSION = '1.6';
 const GITHUB_REPO_API = 'https://api.github.com/repos/freerebirth/Redgifs-download-button/releases/latest';
 const GITHUB_REPO_URL = 'https://github.com/freerebirth/Redgifs-download-button';
 const BUTTON_RESET_DELAY = 2500;
