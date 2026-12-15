@@ -1,10 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0d0d10"/>
-      <stop offset="1" stop-color="#16131c"/>
-    </linearGradient>
-    <linearGradient id="tagline" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#ff4fa3"/>
       <stop offset="1" stop-color="#8b5cf6"/>
     </linearGradient>
@@ -12,39 +8,82 @@
       <stop offset="0" stop-color="#3b1245"/>
       <stop offset="1" stop-color="#140f1f"/>
     </linearGradient>
-    <clipPath id="cardClip">
-      <rect x="900" y="54" width="300" height="533" rx="18"/>
-    </clipPath>
+    <radialGradient id="glowPink" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff4fa3" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ff4fa3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
     <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="42"/>
     </filter>
+    <filter id="ringGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <clipPath id="bgClip">
+      <rect width="1280" height="640" rx="28"/>
+    </clipPath>
+    <clipPath id="cardClip">
+      <rect x="880" y="54" width="300" height="533" rx="20"/>
+    </clipPath>
   </defs>
 
-  <rect x="0" y="0" width="1280" height="640" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="640" rx="28" fill="#140d1c"/>
+  <g clip-path="url(#bgClip)">
+    <circle cx="1030" cy="150" r="460" fill="url(#glowPink)"/>
+    <circle cx="240" cy="640" r="420" fill="url(#glowViolet)"/>
+  </g>
 
   <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
-    <text x="96" y="268" fill="#ffffff" font-size="50" font-weight="700">Redgifs Downloader Button</text>
-    <text x="96" y="328" fill="url(#tagline)" font-size="30" font-weight="600">The Redgifs button</text>
-    <text x="96" y="378" fill="#9a9aa5" font-size="20">For Chrome, Firefox and Android</text>
+    <text x="88" y="214" font-size="52" font-weight="800" letter-spacing="-1" fill="#ffffff">Redgifs Downloader Button</text>
+    <text x="88" y="266" font-size="28" font-weight="600" fill="url(#brand)">The Redgifs button</text>
+    <text x="88" y="304" font-size="18" fill="#a39cb0">For Chrome, Firefox and Android</text>
+  </g>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+    <rect x="88" y="400" width="214" height="46" rx="12" fill="#000000" fill-opacity="0.75" stroke="#ffffff" stroke-opacity="0.12"/>
+    <path d="M110 413 V433 M105 428 L110 433 L115 428" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="236" y="430" text-anchor="end" font-size="22" font-weight="500" fill="#ffffff">Download</text>
+    <line x1="248" y1="410" x2="248" y2="436" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1.5"/>
+    <text x="286" y="430" text-anchor="end" font-size="22" font-weight="500" fill="#ffffff">as</text>
+
+    <line x1="310" y1="423" x2="338" y2="423" stroke="#a39cb0" stroke-opacity="0.5" stroke-width="2"/>
+    <path d="M333 418 L338 423 L333 428" fill="none" stroke="#a39cb0" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="350" y="400" width="142" height="46" rx="12" fill="#2196f3" fill-opacity="0.85"/>
+    <path d="M374 415 A8 8 0 1 1 366 423" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="392" y="430" font-size="22" font-weight="500" fill="#ffffff">Saving...</text>
+
+    <line x1="500" y1="423" x2="528" y2="423" stroke="#a39cb0" stroke-opacity="0.5" stroke-width="2"/>
+    <path d="M523 418 L528 423 L523 428" fill="none" stroke="#a39cb0" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="540" y="400" width="189" height="46" rx="12" fill="#4caf50" fill-opacity="0.85"/>
+    <path d="M557 423 L562 428 L571 417" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="584" y="430" font-size="22" font-weight="500" fill="#ffffff">Downloaded</text>
   </g>
 
   <g clip-path="url(#cardClip)">
-    <rect x="900" y="54" width="300" height="533" fill="url(#card)"/>
-    <circle cx="965" cy="210" r="120" fill="#ff4fa3" fill-opacity="0.35" filter="url(#blur)"/>
-    <circle cx="1150" cy="390" r="140" fill="#8b5cf6" fill-opacity="0.35" filter="url(#blur)"/>
-    <circle cx="1030" cy="500" r="90" fill="#e8f05a" fill-opacity="0.12" filter="url(#blur)"/>
-
-    <rect x="924" y="560" width="252" height="5" rx="2.5" fill="#ffffff" fill-opacity="0.2"/>
-    <rect x="924" y="560" width="139" height="5" rx="2.5" fill="#e8f05a"/>
+    <rect x="880" y="54" width="300" height="533" fill="url(#card)"/>
+    <circle cx="945" cy="210" r="120" fill="#ff4fa3" fill-opacity="0.35" filter="url(#blur)"/>
+    <circle cx="1130" cy="390" r="140" fill="#8b5cf6" fill-opacity="0.35" filter="url(#blur)"/>
+    <circle cx="1010" cy="500" r="90" fill="#e8f05a" fill-opacity="0.12" filter="url(#blur)"/>
+    <rect x="904" y="556" width="252" height="5" rx="2.5" fill="#ffffff" fill-opacity="0.2"/>
+    <rect x="904" y="556" width="139" height="5" rx="2.5" fill="#e8f05a"/>
+    <rect x="880" y="54" width="300" height="533" rx="20" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
   </g>
 
   <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
-    <rect x="958" y="74" width="222" height="46" rx="12" fill="#000000" fill-opacity="0.75"/>
-    <path d="M984 88 V104 M979 99 L984 104 L989 99" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="1122" y="105" text-anchor="end" fill="#ffffff" font-size="24" font-weight="500">Download</text>
-    <line x1="1131" y1="86" x2="1131" y2="108" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1.5"/>
-    <text x="1167" y="105" text-anchor="end" fill="#ffffff" font-size="24" font-weight="500">as</text>
+    <rect x="938" y="74" width="222" height="46" rx="12" fill="#000000" fill-opacity="0.75"/>
+    <path d="M964 88 V104 M959 99 L964 104 L969 99" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1102" y="105" text-anchor="end" font-size="24" font-weight="500" fill="#ffffff">Download</text>
+    <line x1="1111" y1="86" x2="1111" y2="108" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1.5"/>
+    <text x="1147" y="105" text-anchor="end" font-size="24" font-weight="500" fill="#ffffff">as</text>
   </g>
 
-  <path d="M1100 112 l0 18 l4 -4 l3 7 l3 -1 l-3 -7 l6 0 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/>
+  <rect x="928" y="64" width="242" height="66" rx="18" fill="none" stroke="url(#brand)" stroke-width="6" opacity="0.8" filter="url(#ringGlow)"/>
+  <rect x="928" y="64" width="242" height="66" rx="18" fill="none" stroke="url(#brand)" stroke-width="2"/>
+
+  <path d="M1080 112 l0 18 l4 -4 l3 7 l3 -1 l-3 -7 l6 0 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/>
 </svg>
