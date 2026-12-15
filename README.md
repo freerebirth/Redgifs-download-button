@@ -12,6 +12,8 @@
 
 <p align="center"><sub>Free, no ads, no account. If it saves you time, <a href="https://ko-fi.com/M4M31B5A8B">buy me a coffee</a>.</sub></p>
 
+<p align="center"><sub>No extension, or on iPhone? Paste the video link on <a href="https://downloadredgifs.net">downloadredgifs.net</a>.</sub></p>
+
 ## Features
 
 - One-click download of the highest quality video available, HD with audio.
@@ -95,6 +97,10 @@ The code is open source under the MIT license, so anyone can read it. It asks on
 ### Does it work on Android?
 
 Yes on Chromium browsers that support extensions, such as Kiwi, Lemur and Edge Canary. Firefox for Android uses a fallback download method that is still awaiting confirmation from users (see Installation).
+
+### Can I download Redgifs videos on iPhone?
+
+iPhone browsers cannot install this extension. Use [downloadredgifs.net](https://downloadredgifs.net) in Safari: paste the Redgifs link and download the MP4.
 
 ### Where are the files saved?
 
