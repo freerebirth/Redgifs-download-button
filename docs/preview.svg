@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d0d10"/>
+      <stop offset="1" stop-color="#16131c"/>
+    </linearGradient>
+    <linearGradient id="tagline" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff4fa3"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b1245"/>
+      <stop offset="1" stop-color="#140f1f"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect x="900" y="54" width="300" height="533" rx="18"/>
+    </clipPath>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="42"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="640" rx="24" fill="url(#bg)"/>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+    <text x="96" y="268" fill="#ffffff" font-size="50" font-weight="700">Redgifs Downloader Button</text>
+    <text x="96" y="328" fill="url(#tagline)" font-size="30" font-weight="600">The Redgifs button</text>
+    <text x="96" y="378" fill="#9a9aa5" font-size="20">For Chrome, Firefox and Android</text>
+  </g>
+
+  <g clip-path="url(#cardClip)">
+    <rect x="900" y="54" width="300" height="533" fill="url(#card)"/>
+    <circle cx="965" cy="210" r="120" fill="#ff4fa3" fill-opacity="0.35" filter="url(#blur)"/>
+    <circle cx="1150" cy="390" r="140" fill="#8b5cf6" fill-opacity="0.35" filter="url(#blur)"/>
+    <circle cx="1030" cy="500" r="90" fill="#e8f05a" fill-opacity="0.12" filter="url(#blur)"/>
+
+    <rect x="924" y="560" width="252" height="5" rx="2.5" fill="#ffffff" fill-opacity="0.2"/>
+    <rect x="924" y="560" width="139" height="5" rx="2.5" fill="#e8f05a"/>
+  </g>
+
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+    <rect x="958" y="74" width="222" height="46" rx="12" fill="#000000" fill-opacity="0.75"/>
+    <path d="M984 88 V104 M979 99 L984 104 L989 99" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1122" y="105" text-anchor="end" fill="#ffffff" font-size="24" font-weight="500">Download</text>
+    <line x1="1131" y1="86" x2="1131" y2="108" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1.5"/>
+    <text x="1167" y="105" text-anchor="end" fill="#ffffff" font-size="24" font-weight="500">as</text>
+  </g>
+
+  <path d="M1100 112 l0 18 l4 -4 l3 7 l3 -1 l-3 -7 l6 0 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/>
+</svg>
