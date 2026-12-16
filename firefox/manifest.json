@@ -5,7 +5,7 @@
   "description": "The button that RedGifs forgot to add.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "redgifs-downloader@extensiondownloader.com",
+      "id": "redgifs-downloader@freerebirth",
       "strict_min_version": "109.0",
       "data_collection_permissions": {
         "required": ["none"]
