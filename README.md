@@ -4,11 +4,11 @@
 
 <p align="center">
   <a href="https://github.com/freerebirth/Redgifs-download-button/releases/latest/download/Chrome_v1.6.zip"><img src="https://img.shields.io/badge/Download_for-Chrome-ff4fa3?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Download for Chrome"></a>
-  <a href="https://github.com/freerebirth/Redgifs-download-button/releases/latest/download/Firefox_v1.6.zip"><img src="https://img.shields.io/badge/Download_for-Firefox-8b5cf6?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Download for Firefox"></a>
+  <a href="https://github.com/freerebirth/Redgifs-download-button/releases/latest/download/Firefox_v1.6.xpi"><img src="https://img.shields.io/badge/Download_for-Firefox-8b5cf6?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Download for Firefox"></a>
   <a href="https://github.com/freerebirth/Redgifs-download-button/releases/latest"><img src="https://img.shields.io/github/v/release/freerebirth/Redgifs-download-button?style=for-the-badge&label=version&color=2b2233" alt="Latest version"></a>
 </p>
 
-<p align="center"><sub>Not on the Chrome Web Store or Firefox Add-ons: both stores rejected it, so it installs manually.</sub></p>
+<p align="center"><sub>Not on the Chrome Web Store or the Firefox Add-ons store. The Firefox file is signed by Mozilla and installs in one click; Chrome installs manually.</sub></p>
 
 <p align="center"><sub>Free, no ads, no account. If it saves you time, <a href="https://ko-fi.com/M4M31B5A8B">buy me a coffee</a>.</sub></p>
 
@@ -38,17 +38,15 @@ Every version is on the [releases page](https://github.com/freerebirth/Redgifs-d
 
 ### Firefox
 
-1. Download [`Firefox_v1.6.zip`](https://github.com/freerebirth/Redgifs-download-button/releases/latest/download/Firefox_v1.6.zip).
-2. Unzip it anywhere on your computer.
-3. Open `about:debugging#/runtime/this-firefox`.
-4. Click **Load Temporary Add-on** and select `manifest.json`.
+1. Download [`Firefox_v1.6.xpi`](https://github.com/freerebirth/Redgifs-download-button/releases/latest/download/Firefox_v1.6.xpi).
+2. Click **Add** when Firefox asks to install it. If it only downloads, open `about:addons`, click the gear icon and choose **Install Add-on From File**.
 
-A temporary add-on lasts until Firefox is restarted.
+The file is signed by Mozilla, so it stays installed after a restart.
 
 <details>
-<summary>Permanent install (unsigned builds)</summary>
+<summary>Temporary install from the zip</summary>
 
-Firefox Developer Edition, Nightly, ESR or unbranded builds allow unsigned extensions. Set `xpinstall.signatures.required` to `false` in `about:config`, rename the zip to `.xpi`, then go to `about:addons` and use **Install Add-on From File**. See [Extension Signing](https://wiki.mozilla.org/Add-ons/Extension_Signing).
+Download [`Firefox_v1.6.zip`](https://github.com/freerebirth/Redgifs-download-button/releases/latest/download/Firefox_v1.6.zip), unzip it, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select `manifest.json`. It lasts until Firefox is restarted.
 
 </details>
 
@@ -88,7 +86,7 @@ Yes: it saves the highest quality available, with audio, as an MP4 file.
 
 ### Why isn't it on the Chrome Web Store or Firefox Add-ons?
 
-Both stores rejected it, so it is installed manually from the releases page; the steps take about a minute.
+Both stores rejected the public listing. The Firefox file is signed by Mozilla and installs in one click; on Chrome, Edge and Brave it is installed manually from the releases page in about a minute.
 
 ### Is it safe?
 

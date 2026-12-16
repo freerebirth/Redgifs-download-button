@@ -15,6 +15,10 @@ All notable changes to this project are documented in this file.
 - Validated media: images and XML error pages are no longer saved as `.mp4`; broken HLS/`.m4s` fallbacks were removed and downloads are checked for a video Content-Type (#32).
 - Duplicate names and double downloads fixed: navigating next/prev on the watch page gives each video its own filename, and a single click saves a single file (#21).
 
+### Changed
+
+- Firefox build is signed by Mozilla and installs permanently from `Firefox_v1.6.xpi`; the add-on ID changed to `redgifs-downloader@freerebirth` and the manifest declares no data collection.
+
 ### Removed
 
 - Auto-skip feed ads: video ads are now embedded in the feed, so the feature no longer worked; its popup toggle was removed.
